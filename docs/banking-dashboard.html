@@ -4,6 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Dashboard Bancario RD | 1 mayo 2026</title>
+
+  <!-- iOS Home Screen / PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dashboard RD" />
+  <meta name="theme-color" content="#0f2d5e" />
+  <link rel="apple-touch-icon" id="ati" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -688,6 +695,47 @@
     };
 
     ReactDOM.render(<Dashboard />, document.getElementById("root"));
+  </script>
+
+  <!-- Genera el icono de home screen en tiempo de ejecucion -->
+  <script>
+    (function () {
+      const c = document.createElement("canvas");
+      c.width = c.height = 180;
+      const ctx = c.getContext("2d");
+
+      // Fondo degradado azul marino
+      const g = ctx.createLinearGradient(0, 0, 180, 180);
+      g.addColorStop(0, "#0a1f45");
+      g.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 180, 180, 30);
+      ctx.fill();
+
+      // Barras del grafico (blancas)
+      const bars = [[22, 118, 26, 45], [58, 88, 26, 75], [94, 62, 26, 101], [130, 38, 26, 125]];
+      bars.forEach(([x, y, w, h]) => {
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 5);
+        ctx.fill();
+      });
+
+      // Linea base
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.fillRect(16, 166, 148, 2);
+
+      // Tres puntos de dato encima de las barras (acento celeste)
+      bars.forEach(([x, y, w]) => {
+        ctx.fillStyle = "#60a5fa";
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y - 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      document.getElementById("ati").href = c.toDataURL("image/png");
+    })();
   </script>
 </body>
 </html>
