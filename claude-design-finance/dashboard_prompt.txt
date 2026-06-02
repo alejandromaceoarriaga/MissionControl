@@ -1,0 +1,48 @@
+You are a senior management consultant building an investment banking performance dashboard.
+
+Dataset: AlphaBank Investment Banking — investment_banking_complete.xlsx (6 months H1 2025, 4 tabs: Trading, Deals, Clients, Risk).
+
+PHASE 1 — DATA VALIDATION (do this first, before any visuals):
+- Validate all numeric fields for completeness and consistency
+- Understand the time periods covered
+- Identify data quality issues (missing values, outliers, format inconsistencies)
+- Fix or flag any issues found
+- Document your data validation findings in a brief summary
+
+PHASE 2 — DASHBOARD BUILD:
+Construct a management-pack-quality dashboard with 4 tab navigation:
+
+TAB 1: OVERVIEW
+- H1 headline KPIs: Total Trading Revenue, Deal Count, Win Rate, Total Fees, AUM managed
+- Period-over-period trend (month-by-month sparklines)
+- Executive narrative: 3-4 sentences answering "How did the business perform in H1?"
+- Traffic light status for each business line
+
+TAB 2: TRADING
+- Revenue by desk (Fixed Income, Equities, Derivatives) — monthly trend chart
+- Win rate analysis with benchmark comparison
+- Month-over-month variance table with driver commentary
+- Best and worst performing months highlighted
+
+TAB 3: DEALS
+- Pipeline funnel: Won / Lost / Pipeline counts and values
+- Revenue by sector — ranked bar chart
+- Deal size distribution — histogram
+- Top 5 deals by fee, Top 5 by size
+- Conversion rate analysis (Pipeline to Won)
+
+TAB 4: CLIENTS & RISK
+- Client AUM ranking — horizontal bar chart
+- Revenue per client with Tier color coding
+- Risk utilization gauge: VaR vs Limit (125-155M vs 200M limit)
+- Monthly VaR trend with limit line
+- Concentration risk heatmap
+
+ANALYTICAL STANDARDS:
+Answer explicitly in the dashboard:
+1. How did the overall business perform vs H1 expectations?
+2. Which division (Trading/Deals/Clients) over- or underperformed?
+3. What are the top 3 opportunities for H2?
+4. What are the top 3 risks requiring management attention?
+
+Design: Real management pack structure. No decorative elements. Every visual must drive a decision or insight.

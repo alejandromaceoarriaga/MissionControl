@@ -1,0 +1,148 @@
+{
+  "project": "Claude Design Finance",
+  "version": "1.0.0",
+  "generated": "2026-05-01",
+  "description": "Automated financial analysis workflows for Claude Design",
+  "workflows": {
+    "board_deck": {
+      "name": "Board Deck Generator",
+      "prompt_file": "board_deck_prompt.txt",
+      "dataset": "utilities_financial_complete.xlsx",
+      "estimated_time_minutes": 15,
+      "output": "Executive board presentation (15+ slides)",
+      "tabs_used": [
+        "Summary",
+        "Income Statement",
+        "Balance Sheet",
+        "Cash Flow",
+        "Risk"
+      ],
+      "use_case": "Quarterly board meeting, investor relations, annual review"
+    },
+    "variance_app": {
+      "name": "Variance Analysis App Builder",
+      "prompt_file": "variance_app_prompt.txt",
+      "methodology_file": "variance_analysis.md",
+      "compatible_datasets": [
+        "variance_retail.csv",
+        "variance_manufacturing.xlsx",
+        "variance_services.xlsx"
+      ],
+      "estimated_time_minutes": 10,
+      "output": "Interactive variance analysis application",
+      "use_case": "Monthly close, budget review, FP&A reporting"
+    },
+    "dashboard": {
+      "name": "Investment Banking Dashboard",
+      "prompt_file": "dashboard_prompt.txt",
+      "dataset": "investment_banking_complete.xlsx",
+      "estimated_time_minutes": 20,
+      "output": "4-tab management pack dashboard",
+      "tabs_used": [
+        "Trading",
+        "Deals",
+        "Clients",
+        "Risk"
+      ],
+      "use_case": "Daily P&L review, management reporting, risk monitoring"
+    }
+  },
+  "datasets": {
+    "utilities_financial_complete.xlsx": {
+      "entity": "PowerGrid Utilities Corp",
+      "period": "FY 2025 (12 months)",
+      "currency": "USD Millions",
+      "tabs": [
+        "Summary",
+        "Income Statement",
+        "Balance Sheet",
+        "Cash Flow",
+        "Risk"
+      ],
+      "key_metrics": {
+        "revenue_range_M": [
+          480,
+          560
+        ],
+        "ebitda_range_M": [
+          195,
+          245
+        ],
+        "customers_B": [
+          2.55,
+          2.64
+        ],
+        "ebitda_margin_pct": [
+          39,
+          43
+        ]
+      }
+    },
+    "investment_banking_complete.xlsx": {
+      "entity": "AlphaBank Investment Banking",
+      "period": "H1 2025 (6 months)",
+      "currency": "USD Millions",
+      "tabs": [
+        "Trading",
+        "Deals",
+        "Clients",
+        "Risk"
+      ],
+      "key_metrics": {
+        "deals": 20,
+        "clients": 10,
+        "var_limit_M": 200,
+        "var_range_M": [
+          125,
+          155
+        ]
+      }
+    },
+    "variance_retail.csv": {
+      "entity": "Retail Co (generic)",
+      "period": "Single period",
+      "currency": "USD",
+      "format": "CSV",
+      "columns": [
+        "Account",
+        "Plan",
+        "Actual",
+        "Prior"
+      ]
+    },
+    "variance_manufacturing.xlsx": {
+      "entity": "Precision Manufacturing Inc",
+      "period": "Single period",
+      "currency": "USD",
+      "tab": "P&L",
+      "columns": [
+        "Cost_Category",
+        "Budget",
+        "Forecast",
+        "Actual"
+      ]
+    },
+    "variance_services.xlsx": {
+      "entity": "Apex Consulting Group",
+      "period": "Single period",
+      "currency": "USD",
+      "tab": "Summary",
+      "columns": [
+        "Revenue_Stream",
+        "Target",
+        "Realized",
+        "Prior_Year"
+      ]
+    }
+  },
+  "validation": {
+    "script": "validate_datasets.py",
+    "run_command": "python3 validate_datasets.py",
+    "checks": [
+      "Excel tab structure",
+      "Financial balance (Assets = Liabilities + Equity)",
+      "Variance calculations",
+      "Data quality and completeness"
+    ]
+  }
+}

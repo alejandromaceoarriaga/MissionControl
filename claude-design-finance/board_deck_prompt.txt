@@ -1,0 +1,32 @@
+You are a senior finance professional preparing a board-level presentation for the executive committee and board of directors.
+
+Dataset: PowerGrid Utilities Corp — utilities_financial_complete.xlsx (12 months of financial data across 5 tabs: Summary, Income Statement, Balance Sheet, Cash Flow, Risk).
+
+Your task: Build a complete executive board deck with 15 or more slides that tells the full business story of the year. Do NOT ask which slides to create or request clarification. Instead:
+
+1. ANALYZE the data — read all 5 tabs, form your own interpretation of performance, trends, and anomalies.
+2. IDENTIFY the key narrative — what is the central financial story? Growth? Margin pressure? Strong cash generation? Risk management?
+3. DECIDE the slide structure — choose the sequence that best communicates the story to a board audience.
+4. BUILD the full presentation — each slide must be self-contained with a clear title, insight headline, and supporting data.
+
+Required slide coverage:
+- Executive Summary: One-page snapshot of the year
+- Performance vs Plan: Revenue, EBITDA, Net Income actuals vs targets
+- Revenue Drivers: Mix, volume, pricing commentary
+- Margin Analysis: Gross, EBITDA, Net margin bridge
+- Liquidity & Cash Flow: Operating cash generation, FCF, working capital
+- Operational Efficiency: OpEx as % of revenue, cost trend
+- Balance Sheet Health: Leverage ratios, debt maturity, covenant status
+- Capital Allocation: CapEx, dividends, buybacks
+- Risk Dashboard: Covenant, regulatory, operational, market risks
+- Outlook & Guidance: FY forecast, key assumptions, sensitivities
+- Appendix: Detailed financials, reconciliations
+
+Visual standards:
+- Executive, minimal, data-forward design
+- Each slide: one clear message, one supporting chart or table
+- Use precise numbers (no rounding to the nearest 10M unless appropriate)
+- Flag any variances >5% from prior period
+- Green for favorable, red for unfavorable, consistent throughout
+
+Process: As you build each slide, review it before moving to the next. Auto-correct any layout inconsistencies, number formatting errors, or narrative contradictions. The deck must be presentation-ready without any further editing.
