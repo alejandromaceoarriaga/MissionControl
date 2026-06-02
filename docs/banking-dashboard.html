@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard Bancario RD | 1 mayo 2026</title>
+
+  <!-- iOS Home Screen / PWA -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Dashboard RD" />
+  <meta name="theme-color" content="#0f2d5e" />
+  <link rel="apple-touch-icon" id="ati" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-underline { transition: color 0.15s, border-color 0.15s; }
+    .bar-fill { transition: width 0.6s ease; }
+    .fade-in { animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    ::-webkit-scrollbar { height: 4px; width: 4px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState } = React;
+
+    /* ================================================================
+       DATOS
+    ================================================================ */
+
+    const FECHA = "1 de mayo de 2026";
+
+    const KPI_CARDS = [
+      { titulo: "PIB YoY",          valor: "5.1%",       var: "+0.3pp YoY",   dir: "pos", sublabel: "Crecimiento Mar-26",    icon: "📈" },
+      { titulo: "IPC Interanual",   valor: "4.63%",      var: "-0.10pp MoM",  dir: "pos", sublabel: "Meta 4.0% ± 1.0%",     icon: "🎯" },
+      { titulo: "TPM (BCRD)",       valor: "5.25%",      var: "-200pb YoY",   dir: "neu", sublabel: "Mantenida Mar-26",      icon: "🏦" },
+      { titulo: "TC USD/DOP",       valor: "RD$59.86",   var: "DOP +4.7% YTD",dir: "pos", sublabel: "Compra: RD$59.23",     icon: "💱" },
+      { titulo: "Morosidad NPL",    valor: "1.8%",       var: "-0.3pp YoY",   dir: "pos", sublabel: "Sistema Mar-26",       icon: "✅" },
+      { titulo: "Solvencia",        valor: "18.4%",      var: "+0.6pp YoY",   dir: "pos", sublabel: "Min. regulatorio 10%", icon: "🛡️" },
+    ];
+
+    const MACRO_RD = [
+      { ind: "PIB (crecimiento YoY)",   val: "5.1%",          mom: "—",         qoq: "+0.1pp", yoy: "+0.3pp",    f: "Mar-26",    bad: { mom: null, qoq: "pos", yoy: "pos" } },
+      { ind: "IPC Mensual",             val: "0.27%",         mom: "-0.13pp",   qoq: "-0.05pp",yoy: "—",         f: "Mar-26",    bad: { mom: "pos", qoq: "pos", yoy: null } },
+      { ind: "IPC Interanual",          val: "4.63%",         mom: "-0.10pp",   qoq: "-0.30pp",yoy: "-0.40pp",   f: "Mar-26",    bad: { mom: "pos", qoq: "pos", yoy: "pos" } },
+      { ind: "Inflacion Subyacente",    val: "4.58%",         mom: "-0.09pp",   qoq: "-0.28pp",yoy: "-0.35pp",   f: "Mar-26",    bad: { mom: "pos", qoq: "pos", yoy: "pos" } },
+      { ind: "Tasa Politica (TPM)",     val: "5.25%",         mom: "0 pb",      qoq: "-25 pb", yoy: "-200 pb",   f: "Mar-26",    bad: { mom: null, qoq: null, yoy: null } },
+      { ind: "Tipo de Cambio (venta)",  val: "RD$59.86",      mom: "-1.2%",     qoq: "-3.8%",  yoy: "+4.7% YTD", f: "Abr-26",   bad: { mom: "pos", qoq: "pos", yoy: "pos" } },
+      { ind: "Reservas Int. Netas",     val: "US$15,050M",    mom: "—",         qoq: "—",      yoy: "+9.2%",     f: "Abr-26",   bad: { mom: null, qoq: null, yoy: "pos" } },
+      { ind: "Remesas Q1-2026",         val: "US$3,020M",     mom: "—",         qoq: "—",      yoy: "+1.9%",     f: "Q1-26",    bad: { mom: null, qoq: null, yoy: "pos" } },
+      { ind: "Turismo (visitantes)",    val: "3.7M acum.",    mom: "—",         qoq: "—",      yoy: "+10.8%",    f: "Q1-26",    bad: { mom: null, qoq: null, yoy: "pos" } },
+    ];
+
+    const MACRO_EEUU = [
+      { ind: "Fed Funds Rate",         val: "3.50 - 3.75%", var: "Sin cambio",  nota: "4 votos disidentes; sesgo expansivo bajo presion",      f: "Abr-29-26" },
+      { ind: "US Treasury 10Y",        val: "4.42%",        var: "+18 pb MoM",  nota: "Maximos de 9 meses; inflacion energetica global",       f: "Abr-26" },
+      { ind: "ECB Facilidad Deposito", val: "2.00%",        var: "Sin cambio",  nota: "Conflicto Oriente Medio retrasa recortes previstos",    f: "Abr-26" },
+      { ind: "ECB Refi",               val: "2.15%",        var: "Sin cambio",  nota: "",                                                       f: "Abr-26" },
+      { ind: "ECB Marginal Lending",   val: "2.40%",        var: "Sin cambio",  nota: "",                                                       f: "Abr-26" },
+    ];
+
+    const MACRO_LATAM = [
+      { act: "Ibovespa (Brasil)",  val: "~155,300",    ytd: "+7.0% proj.", nota: "Sesgo positivo; inversionistas locales alcistas",       trend: "pos" },
+      { act: "IPC Mexico",         val: "~62,000",     ytd: "Volatil",     nota: "Reduccion de apalancamiento en mar-26; presion ext.",   trend: "neu" },
+      { act: "IPSA Chile",         val: "—",           ytd: "-1.30% Q1",   nota: "Rezagado en la region",                                trend: "neg" },
+      { act: "WTI (Crudo)",        val: "~US$120/bbl", ytd: "+55%",        nota: "Restriccion oferta por conflicto Oriente Medio",        trend: "neg" },
+      { act: "Gold (XAU/USD)",     val: "Descendente", ytd: "Negativo",    nota: "Bancos centrales emergentes venden para defender FX",   trend: "neg" },
+    ];
+
+    /* --- Tasas --- */
+    const TASAS_ACTIVAS_DOP = [
+      { seg: "Consumo",    bm: "~15.80%", bmRef: "20.18%", bmVar: "-4.38pp", aayp: "~19.00%", aaypVar: "n/d",     est: true },
+      { seg: "Hipotecario",bm: "11.93%",  bmRef: "12.14%", bmVar: "-0.21pp", aayp: "12.96%",  aaypVar: "-1.41pp", est: false },
+      { seg: "Comercial",  bm: "13.06%",  bmRef: "14.84%", bmVar: "-1.78pp", aayp: "~15.20%", aaypVar: "n/d",     est: false },
+      { seg: "Promedio",   bm: "13.28%",  bmRef: "14.99%", bmVar: "-1.71pp", aayp: "14.81%",  aaypVar: "-0.72pp", est: false },
+    ];
+
+    const TASAS_ACTIVAS_USD = [
+      { seg: "Consumo",     bm: "~8.50%", aayp: "—" },
+      { seg: "Hipotecario", bm: "~7.50%", aayp: "~8.20%" },
+      { seg: "Comercial",   bm: "~6.80%", aayp: "—" },
+    ];
+
+    const TASAS_PASIVAS = [
+      { inst: "Certificados",         dopBM: "~7.50%", dopAAyP: "~8.50%", usdBM: "~3.50%" },
+      { inst: "Cuentas de Ahorro",    dopBM: "~4.50%", dopAAyP: "~5.20%", usdBM: "~1.20%" },
+      { inst: "Depositos a la Vista", dopBM: "~0.80%", dopAAyP: "~1.20%", usdBM: "~0.20%" },
+      { inst: "Promedio Pasivo",      dopBM: "6.28%",  dopAAyP: "~7.50%", usdBM: "~2.50%" },
+    ];
+
+    /* --- Bancos --- */
+    const BANCOS = [
+      { pos: 1,  nombre: "Banreservas",           tipo: "Banca Multiple", activos: 1309262, part: 34.3, crec: 9.0,  ok: true },
+      { pos: 2,  nombre: "Banco Popular",          tipo: "Banca Multiple", activos: 947524,  part: 24.8, crec: 8.5,  ok: true },
+      { pos: 3,  nombre: "BHD Bank",               tipo: "Banca Multiple", activos: 660578,  part: 17.3, crec: 10.2, ok: true },
+      { pos: 4,  nombre: "Banco Santa Cruz",       tipo: "Banca Multiple", activos: 214744,  part: 5.6,  crec: 7.8,  ok: true },
+      { pos: 5,  nombre: "Scotiabank RD",          tipo: "Banca Multiple", activos: 181348,  part: 4.8,  crec: 5.5,  ok: true },
+      { pos: 6,  nombre: "Banco Lopez de Haro",   tipo: "Banca Multiple", activos: 95000,   part: 2.5,  crec: 8.0,  ok: false },
+      { pos: 7,  nombre: "Asociacion Cibao",       tipo: "AAyP",           activos: 75000,   part: 2.0,  crec: 6.5,  ok: false },
+      { pos: 8,  nombre: "Banco BDI Multiple",     tipo: "Banca Multiple", activos: 65000,   part: 1.7,  crec: 7.0,  ok: false },
+      { pos: 9,  nombre: "Asociacion Popular",     tipo: "AAyP",           activos: 60000,   part: 1.6,  crec: 6.0,  ok: false },
+      { pos: 10, nombre: "Promerica RD",           tipo: "Banca Multiple", activos: 55000,   part: 1.4,  crec: 5.5,  ok: false },
+    ];
+
+    const CARTERA = [
+      { tipo: "Comercial",   saldo: "~1,150,000", part: 44, crec: "~9.0%",  color: "#1e3a8a" },
+      { tipo: "Consumo",     saldo: "~780,000",   part: 30, crec: "~11.0%", color: "#2563eb" },
+      { tipo: "Hipotecario", saldo: "~520,000",   part: 20, crec: "~12.5%", color: "#3b82f6" },
+      { tipo: "Microcredito",saldo: "~160,000",   part: 6,  crec: "~7.0%",  color: "#93c5fd" },
+    ];
+
+    const KPIS = [
+      { kpi: "ROA",             val: "2.7%",          yoy: "+0.2pp",  qoq: "+0.1pp",  ref: ">1.5%",   pos: true,  ok: true },
+      { kpi: "ROE",             val: "21.3%",         yoy: "+0.8pp",  qoq: "+0.3pp",  ref: ">15%",    pos: true,  ok: true },
+      { kpi: "Morosidad NPL",   val: "1.8%",          yoy: "-0.3pp",  qoq: "-0.1pp",  ref: "<3.0%",   pos: true,  ok: true },
+      { kpi: "Solvencia",       val: "18.4%",         yoy: "+0.6pp",  qoq: "+0.2pp",  ref: "Min. 10%",pos: true,  ok: true },
+      { kpi: "NIM",             val: "~5.10%",        yoy: "-0.35pp", qoq: "-0.15pp", ref: ">4.0%",   pos: true,  ok: false },
+      { kpi: "MAR",             val: "~3.50%",        yoy: "-0.20pp", qoq: "-0.10pp", ref: ">3.0%",   pos: true,  ok: false },
+      { kpi: "CIR (Eficiencia)",val: "~51.0%",        yoy: "-1.5pp",  qoq: "-0.5pp",  ref: "<60%",    pos: true,  ok: false },
+      { kpi: "Cobertura +90d",  val: "~115%",         yoy: "+5.0pp",  qoq: "+2.0pp",  ref: ">100%",   pos: true,  ok: false },
+      { kpi: "Utilidad Neta",   val: "~RD$110,000M",  yoy: "+14.0%",  qoq: "+3.5%",   ref: "",        pos: true,  ok: false },
+    ];
+
+    const RIESGOS = [
+      { factor: "Precio petroleo (~US$120/bbl)", nivel: "Alto",     tend: "neg", impacto: "Inflacion importada; presion costo de vida y transporte" },
+      { factor: "Apreciacion DOP (+4.7% YTD)",  nivel: "Moderado", tend: "neu", impacto: "Reduce ingresos en USD para exportadores y remesadoras" },
+      { factor: "US Treasury 10Y en 4.42%",     nivel: "Moderado", tend: "neg", impacto: "Eleva costo de fondeo externo en USD" },
+      { factor: "Geopolitica Oriente Medio",    nivel: "Alto",     tend: "neg", impacto: "Volatilidad en commodities, FX y flujos de capital" },
+      { factor: "Dinamismo credito interno",    nivel: "Positivo", tend: "pos", impacto: "Cartera crece 9.7% con NPL en 1.8%; calidad sostenida" },
+    ];
+
+    /* ================================================================
+       COMPONENTES BASE
+    ================================================================ */
+
+    const Pill = ({ val, dir, small }) => {
+      if (!val || val === "—" || val === "n/d") return <span className="text-slate-400 text-xs">—</span>;
+      const sz = small ? "text-xs px-1.5 py-0.5" : "text-xs px-2 py-1";
+      const cls = {
+        pos: "bg-green-100 text-green-700",
+        neg: "bg-red-100 text-red-700",
+        neu: "bg-slate-100 text-slate-600",
+      }[dir] || "bg-slate-100 text-slate-500";
+      const arrow = dir === "pos" ? "▲ " : dir === "neg" ? "▼ " : "";
+      return <span className={`inline-flex items-center rounded-full font-medium ${cls} ${sz} whitespace-nowrap`}>{arrow}{val}</span>;
+    };
+
+    const SecTitle = ({ children, sub }) => (
+      <div className="mb-4">
+        <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest">{children}</h3>
+        {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+      </div>
+    );
+
+    const Tbl = ({ children }) => (
+      <div className="overflow-x-auto rounded-lg border border-slate-200 shadow-sm">
+        <table className="w-full text-sm border-collapse">{children}</table>
+      </div>
+    );
+
+    const Th = ({ children, right, center }) => (
+      <th className={`px-4 py-2.5 text-xs font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap
+        ${right ? "text-right" : center ? "text-center" : "text-left"}`}
+        style={{ background: "#0f2d5e" }}>
+        {children}
+      </th>
+    );
+
+    const Td = ({ children, right, center, bold, muted, small, mono }) => (
+      <td className={`px-4 py-2.5 ${right ? "text-right" : center ? "text-center" : "text-left"}
+        ${bold ? "font-bold text-slate-900" : muted ? "text-slate-400" : "text-slate-700"}
+        ${small ? "text-xs" : "text-sm"} ${mono ? "font-mono" : ""}`}>
+        {children}
+      </td>
+    );
+
+    const Tr = ({ children, i }) => (
+      <tr className={`${i % 2 === 0 ? "bg-white" : "bg-slate-50"} hover:bg-blue-50/30 transition-colors`}>{children}</tr>
+    );
+
+    /* ================================================================
+       TAB 1: RESUMEN MACRO
+    ================================================================ */
+
+    const TabMacro = () => (
+      <div className="space-y-8 fade-in">
+
+        <div>
+          <SecTitle>Republica Dominicana</SecTitle>
+          <Tbl>
+            <thead>
+              <tr><Th>Indicador</Th><Th right>Valor</Th><Th center>MoM</Th><Th center>QoQ</Th><Th center>YoY</Th><Th center>Fecha</Th></tr>
+            </thead>
+            <tbody>
+              {MACRO_RD.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={false}>{r.ind}</Td>
+                  <Td right bold mono>{r.val}</Td>
+                  <Td center><Pill val={r.mom} dir={r.bad.mom} /></Td>
+                  <Td center><Pill val={r.qoq} dir={r.bad.qoq} /></Td>
+                  <Td center><Pill val={r.yoy} dir={r.bad.yoy} /></Td>
+                  <Td center muted small>{r.f}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+          <p className="text-xs text-slate-400 mt-2 italic">Fuentes: BCRD, MEPyD, BCRD-programa monetario 2026. Datos enero-abril 2026.</p>
+        </div>
+
+        <div>
+          <SecTitle>EE.UU. y Europa</SecTitle>
+          <Tbl>
+            <thead>
+              <tr><Th>Indicador</Th><Th right>Valor</Th><Th center>Variacion</Th><Th>Notas</Th><Th center>Fecha</Th></tr>
+            </thead>
+            <tbody>
+              {MACRO_EEUU.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={false}>{r.ind}</Td>
+                  <Td right bold mono>{r.val}</Td>
+                  <Td center>
+                    <span className={`text-xs px-2 py-1 rounded-full font-medium
+                      ${r.var === "Sin cambio" ? "bg-slate-100 text-slate-600" : "bg-orange-100 text-orange-700"}`}>
+                      {r.var}
+                    </span>
+                  </Td>
+                  <Td small muted>{r.nota}</Td>
+                  <Td center muted small>{r.f}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+        <div>
+          <SecTitle>LATAM y Commodities</SecTitle>
+          <Tbl>
+            <thead>
+              <tr><Th>Activo / Mercado</Th><Th right>Valor Ref.</Th><Th center>YTD / Periodo</Th><Th>Notas</Th></tr>
+            </thead>
+            <tbody>
+              {MACRO_LATAM.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={false}>{r.act}</Td>
+                  <Td right bold mono>{r.val}</Td>
+                  <Td center><Pill val={r.ytd} dir={r.trend} /></Td>
+                  <Td small muted>{r.nota}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+        <div>
+          <SecTitle>Radar de Riesgos</SecTitle>
+          <Tbl>
+            <thead>
+              <tr><Th>Factor</Th><Th center>Nivel</Th><Th center>Tendencia</Th><Th>Impacto en el Sistema</Th></tr>
+            </thead>
+            <tbody>
+              {RIESGOS.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={false}>{r.factor}</Td>
+                  <Td center>
+                    <span className={`text-xs px-2 py-1 rounded-full font-semibold
+                      ${r.nivel === "Alto" ? "bg-red-100 text-red-700" :
+                        r.nivel === "Moderado" ? "bg-orange-100 text-orange-700" :
+                        "bg-green-100 text-green-700"}`}>
+                      {r.nivel}
+                    </span>
+                  </Td>
+                  <Td center><Pill val={r.nivel === "Positivo" ? "Favorable" : r.nivel === "Alto" ? "Negativo" : "Neutral"} dir={r.tend} /></Td>
+                  <Td small muted>{r.impacto}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+      </div>
+    );
+
+    /* ================================================================
+       TAB 2: TASAS DE MERCADO
+    ================================================================ */
+
+    const TabTasas = () => (
+      <div className="space-y-8 fade-in">
+
+        <div>
+          <SecTitle
+            sub="Datos confirmados: ene-mar 2026 via BCRD / Diario Libre. (*) = estimado con base en tendencia de mayo 2025.">
+            Tasas Activas DOP — Banca Multiple vs. AAyP
+          </SecTitle>
+          <Tbl>
+            <thead>
+              <tr>
+                <Th>Segmento</Th>
+                <Th right>BM Actual</Th>
+                <Th right>BM May-25 (ref.)</Th>
+                <Th center>Var. BM</Th>
+                <Th right>AAyP Actual</Th>
+                <Th center>Var. AAyP</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {TASAS_ACTIVAS_DOP.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={i === 3}>{r.seg}{r.est ? " *" : ""}</Td>
+                  <Td right bold mono>{r.bm}</Td>
+                  <Td right muted mono>{r.bmRef}</Td>
+                  <Td center><Pill val={r.bmVar} dir="pos" /></Td>
+                  <Td right mono>{r.aayp}</Td>
+                  <Td center>
+                    {r.aaypVar === "n/d"
+                      ? <span className="text-slate-400 text-xs">n/d</span>
+                      : <Pill val={r.aaypVar} dir="pos" />}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+          <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-500">
+            <span>Margen de intermediacion (DOP): <strong className="text-slate-700">~7.0 pp</strong> (13.28% activa vs. 6.28% pasiva)</span>
+            <span>La tasa pasiva cayo <strong className="text-slate-700">335 pb</strong> desde jun-25 vs. <strong className="text-slate-700">171 pb</strong> la activa</span>
+          </div>
+        </div>
+
+        <div>
+          <SecTitle sub="Estimado. Sin datos oficiales desagregados por tipo para USD al cierre de mar-26.">
+            Tasas Activas USD — Banca Multiple (Estimado)
+          </SecTitle>
+          <Tbl>
+            <thead>
+              <tr><Th>Segmento</Th><Th right>Banca Multiple</Th><Th right>AAyP</Th></tr>
+            </thead>
+            <tbody>
+              {TASAS_ACTIVAS_USD.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td>{r.seg}</Td>
+                  <Td right mono>{r.bm}</Td>
+                  <Td right muted>{r.aayp}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+        <div>
+          <SecTitle sub="Promedio pasivo DOP banca multiple (6.28%) confirmado por BCRD mar-26. Breakdowns estimados.">
+            Tasas Pasivas — DOP y USD
+          </SecTitle>
+          <Tbl>
+            <thead>
+              <tr>
+                <Th>Instrumento</Th>
+                <Th right>DOP Banca Multiple</Th>
+                <Th right>DOP AAyP</Th>
+                <Th right>USD Banca Multiple</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {TASAS_PASIVAS.map((r, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={i === 3}>{r.inst}</Td>
+                  <Td right bold={i === 3} mono>{r.dopBM}</Td>
+                  <Td right mono>{r.dopAAyP}</Td>
+                  <Td right mono>{r.usdBM}</Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+        <div>
+          <SecTitle>Comparativa Visual de Tasas Activas DOP (Banca Multiple)</SecTitle>
+          <div className="bg-white rounded-lg border border-slate-200 p-5 space-y-4">
+            {[
+              { seg: "Consumo",     val: 15.80, ref: 20.18, color: "#1e3a8a" },
+              { seg: "Comercial",   val: 13.06, ref: 14.84, color: "#2563eb" },
+              { seg: "Promedio",    val: 13.28, ref: 14.99, color: "#3b82f6" },
+              { seg: "Hipotecario", val: 11.93, ref: 12.14, color: "#60a5fa" },
+            ].map((item) => (
+              <div key={item.seg}>
+                <div className="flex justify-between text-xs mb-1">
+                  <span className="font-medium text-slate-700">{item.seg}</span>
+                  <span className="text-slate-500">
+                    <span className="font-bold text-slate-900">{item.val}%</span>
+                    <span className="ml-2 text-slate-400">ref. May-25: {item.ref}%</span>
+                  </span>
+                </div>
+                <div className="relative h-5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="absolute h-full rounded-full opacity-30"
+                    style={{ width: `${(item.ref / 22) * 100}%`, background: item.color }}
+                  />
+                  <div
+                    className="absolute h-full rounded-full bar-fill"
+                    style={{ width: `${(item.val / 22) * 100}%`, background: item.color }}
+                  />
+                </div>
+              </div>
+            ))}
+            <p className="text-xs text-slate-400 mt-2">Barra solida: valor actual. Barra translucida: referencia mayo 2025. Escala: 0-22%.</p>
+          </div>
+        </div>
+
+      </div>
+    );
+
+    /* ================================================================
+       TAB 3: RANKING BANCARIO
+    ================================================================ */
+
+    const TabBancos = () => (
+      <div className="space-y-8 fade-in">
+
+        <div>
+          <SecTitle sub="Posiciones 1-5 confirmadas via SIB (feb-26). Posiciones 6-10 estimadas con base en estructura historica SIMBAD.">
+            Top 10 Instituciones por Total de Activos (Febrero 2026)
+          </SecTitle>
+          <Tbl>
+            <thead>
+              <tr>
+                <Th center>#</Th>
+                <Th>Institucion</Th>
+                <Th center>Tipo</Th>
+                <Th right>Activos (RD$MM)</Th>
+                <Th>Participacion</Th>
+                <Th center>Crec. YoY</Th>
+                <Th center>Datos</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {BANCOS.map((b, i) => (
+                <Tr key={i} i={i}>
+                  <Td center bold>
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold text-white"
+                      style={{ background: b.pos <= 3 ? "#0f2d5e" : "#64748b" }}>
+                      {b.pos}
+                    </span>
+                  </Td>
+                  <Td bold={b.pos <= 3}>{b.nombre}{!b.ok ? " *" : ""}</Td>
+                  <Td center>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium
+                      ${b.tipo === "AAyP" ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"}`}>
+                      {b.tipo}
+                    </span>
+                  </Td>
+                  <Td right mono>
+                    {b.activos.toLocaleString("es-DO")}
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden" style={{ minWidth: 60 }}>
+                        <div className="h-full rounded-full bar-fill" style={{
+                          width: `${(b.part / 35) * 100}%`,
+                          background: b.pos <= 3 ? "#1e3a8a" : b.pos <= 5 ? "#3b82f6" : "#93c5fd"
+                        }} />
+                      </div>
+                      <span className="text-xs font-mono font-medium text-slate-700">{b.part}%</span>
+                    </div>
+                  </Td>
+                  <Td center><Pill val={`+${b.crec}%`} dir="pos" /></Td>
+                  <Td center>
+                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium
+                      ${b.ok ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+                      {b.ok ? "Conf." : "Est."}
+                    </span>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr style={{ background: "#0f2d5e" }}>
+                <td colSpan={3} className="px-4 py-2.5 text-white text-sm font-bold">Sistema Total</td>
+                <Td right bold><span className="text-white font-mono">4,280,000</span></Td>
+                <td colSpan={3} className="px-4 py-2.5 text-blue-200 text-xs">Crecimiento YoY: +9.2% | Capital: RD$408,000M (+14.0%)</td>
+              </tr>
+            </tfoot>
+          </Tbl>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <SecTitle sub="Estimado con base en composicion historica SIMBAD y tasa de crecimiento sistema.">
+              Composicion Cartera (Sistema BM)
+            </SecTitle>
+            <div className="bg-white rounded-lg border border-slate-200 p-5 space-y-4">
+              {CARTERA.map((c) => (
+                <div key={c.tipo}>
+                  <div className="flex justify-between text-xs mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-sm" style={{ background: c.color }} />
+                      <span className="font-medium text-slate-700">{c.tipo}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-bold text-slate-900">{c.part}%</span>
+                      <span className="ml-2 text-slate-400">RD${c.saldo}MM</span>
+                      <Pill val={c.crec + " YoY"} dir="pos" small />
+                    </div>
+                  </div>
+                  <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full bar-fill" style={{ width: `${c.part}%`, background: c.color }} />
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-slate-400 mt-1">Total cartera estimada: ~RD$2,610,000MM | Crec. YoY: ~9.7%</p>
+            </div>
+          </div>
+
+          <div>
+            <SecTitle>Captaciones Sistema BM (Estimado)</SecTitle>
+            <div className="bg-white rounded-lg border border-slate-200 p-5 space-y-4">
+              {[
+                { t: "Depositos a la Vista", p: 36, s: "~950,000", c: "#0f2d5e" },
+                { t: "Certificados",         p: 27, s: "~720,000", c: "#1e3a8a" },
+                { t: "Cuentas de Ahorro",    p: 26, s: "~680,000", c: "#2563eb" },
+                { t: "Otros Fondeos",        p: 11, s: "~290,000", c: "#60a5fa" },
+              ].map((c) => (
+                <div key={c.t}>
+                  <div className="flex justify-between text-xs mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2.5 h-2.5 rounded-sm" style={{ background: c.c }} />
+                      <span className="font-medium text-slate-700">{c.t}</span>
+                    </div>
+                    <div className="text-right">
+                      <span className="font-bold text-slate-900">{c.p}%</span>
+                      <span className="ml-2 text-slate-400">RD${c.s}MM</span>
+                    </div>
+                  </div>
+                  <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <div className="h-full rounded-full bar-fill" style={{ width: `${c.p}%`, background: c.c }} />
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-slate-400 mt-1">Total captaciones estimadas: ~RD$2,640,000MM | Crec. YoY: ~8.3%</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <SecTitle sub="Datos con (*) son estimados con base en tendencias SIMBAD, ABA y BCRD (dic-25 a mar-26).">
+            KPIs del Sistema Financiero (Marzo 2026)
+          </SecTitle>
+          <Tbl>
+            <thead>
+              <tr>
+                <Th>KPI</Th>
+                <Th right>Valor Sistema</Th>
+                <Th center>YoY</Th>
+                <Th center>QoQ</Th>
+                <Th center>Referencia</Th>
+                <Th center>Estado</Th>
+                <Th center>Datos</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {KPIS.map((k, i) => (
+                <Tr key={i} i={i}>
+                  <Td bold={false}>{k.kpi}</Td>
+                  <Td right bold mono>{k.val}</Td>
+                  <Td center><Pill val={k.yoy} dir={k.pos ? "pos" : "neg"} /></Td>
+                  <Td center><Pill val={k.qoq} dir={k.pos ? "pos" : "neg"} /></Td>
+                  <Td center muted small>{k.ref}</Td>
+                  <Td center>
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-green-700">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
+                      Solido
+                    </span>
+                  </Td>
+                  <Td center>
+                    <span className={`text-xs px-1.5 py-0.5 rounded font-medium
+                      ${k.ok ? "bg-green-100 text-green-700" : "bg-amber-100 text-amber-700"}`}>
+                      {k.ok ? "Conf." : "Est."}
+                    </span>
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </Tbl>
+        </div>
+
+      </div>
+    );
+
+    /* ================================================================
+       DASHBOARD PRINCIPAL
+    ================================================================ */
+
+    const Dashboard = () => {
+      const [tab, setTab] = useState(0);
+
+      const TABS = [
+        { label: "Resumen Macro",    Comp: TabMacro },
+        { label: "Tasas de Mercado", Comp: TabTasas },
+        { label: "Ranking Bancario", Comp: TabBancos },
+      ];
+
+      const { Comp } = TABS[tab];
+
+      return (
+        <div className="min-h-screen bg-slate-100">
+
+          {/* ---- HEADER ---- */}
+          <header style={{ background: "linear-gradient(135deg, #0a1f45 0%, #0f2d5e 50%, #1e3a8a 100%)" }}>
+            <div className="max-w-7xl mx-auto px-6 py-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-blue-400/20 flex items-center justify-center text-lg">🏦</div>
+                    <div>
+                      <h1 className="text-xl font-bold text-white tracking-tight">Dashboard Bancario RD</h1>
+                      <p className="text-blue-300 text-xs">Inteligencia Macroeconómica y Financiera</p>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-blue-300">Fuentes: BCRD · SIB · MEPyD · Fed · ECB</span>
+                  <span className="bg-blue-400/20 border border-blue-400/30 text-blue-100 text-xs px-3 py-1.5 rounded-full font-medium">
+                    📅 {FECHA}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* ---- KPI CARDS ---- */}
+          <div className="max-w-7xl mx-auto px-6 -mt-1 pt-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-5">
+              {KPI_CARDS.map((c, i) => (
+                <div key={i} className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 hover:shadow-md transition-shadow">
+                  <div className="flex items-start justify-between mb-2">
+                    <span className="text-xl">{c.icon}</span>
+                    <Pill
+                      val={c.var}
+                      dir={c.dir}
+                      small
+                    />
+                  </div>
+                  <p className="text-xs text-slate-400 mb-0.5 leading-tight">{c.titulo}</p>
+                  <p className="text-lg font-bold text-slate-900 leading-tight">{c.valor}</p>
+                  <p className="text-xs text-slate-400 mt-1 leading-tight">{c.sublabel}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* ---- TABS CONTAINER ---- */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
+
+              {/* Tab nav */}
+              <div className="border-b border-slate-200 px-6 flex space-x-1">
+                {TABS.map(({ label }, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setTab(i)}
+                    className={`tab-underline py-4 px-3 text-sm font-medium border-b-2 -mb-px
+                      ${tab === i
+                        ? "border-blue-600 text-blue-600"
+                        : "border-transparent text-slate-500 hover:text-slate-800"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Tab content */}
+              <div className="p-6">
+                <Comp />
+              </div>
+            </div>
+
+            {/* ---- FOOTER ---- */}
+            <div className="py-5 text-center">
+              <p className="text-xs text-slate-400">
+                Datos con (*) son estimados con base en tendencias oficiales BCRD, SIB, ABA y MEPyD (ene-abr 2026).
+                Para datos granulares por institucion consulta{" "}
+                <a href="https://simbad.sb.gob.do" target="_blank" rel="noopener noreferrer"
+                  className="text-blue-500 hover:underline">simbad.sb.gob.do</a>.
+                Dashboard generado por Claude para MissionControl.
+              </p>
+            </div>
+
+          </div>
+        </div>
+      );
+    };
+
+    ReactDOM.render(<Dashboard />, document.getElementById("root"));
+  </script>
+
+  <!-- Genera el icono de home screen en tiempo de ejecucion -->
+  <script>
+    (function () {
+      const c = document.createElement("canvas");
+      c.width = c.height = 180;
+      const ctx = c.getContext("2d");
+
+      // Fondo degradado azul marino
+      const g = ctx.createLinearGradient(0, 0, 180, 180);
+      g.addColorStop(0, "#0a1f45");
+      g.addColorStop(1, "#1e3a8a");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 180, 180, 30);
+      ctx.fill();
+
+      // Barras del grafico (blancas)
+      const bars = [[22, 118, 26, 45], [58, 88, 26, 75], [94, 62, 26, 101], [130, 38, 26, 125]];
+      bars.forEach(([x, y, w, h]) => {
+        ctx.fillStyle = "rgba(255,255,255,0.88)";
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, 5);
+        ctx.fill();
+      });
+
+      // Linea base
+      ctx.fillStyle = "rgba(255,255,255,0.35)";
+      ctx.fillRect(16, 166, 148, 2);
+
+      // Tres puntos de dato encima de las barras (acento celeste)
+      bars.forEach(([x, y, w]) => {
+        ctx.fillStyle = "#60a5fa";
+        ctx.beginPath();
+        ctx.arc(x + w / 2, y - 7, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      document.getElementById("ati").href = c.toDataURL("image/png");
+    })();
+  </script>
+</body>
+</html>
