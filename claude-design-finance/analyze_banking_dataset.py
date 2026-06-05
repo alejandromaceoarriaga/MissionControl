@@ -8,6 +8,8 @@ from collections import defaultdict, Counter
 from openpyxl import load_workbook, Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
+from openpyxl.chart import BarChart, PieChart, Reference
+from openpyxl.chart.series import DataPoint
 
 SRC  = "/root/.claude/uploads/4265b593-9caf-43e2-b4c2-a9d0a99b2fe4/3db27521-banking_dataset.xlsx"
 OUT  = "/home/user/MissionControl/claude-design-finance"
@@ -519,6 +521,157 @@ for i, v in enumerate(variance_rows):
 
 border_range(ws7, 2, 2+len(variance_rows), 1, 8)
 col_w(ws7, [14, 22, 14, 14, 14, 10, 16, 50])
+
+# ================================================================
+#  TAB 8: CHARTS — KPI VISUAL OVERVIEW
+# ================================================================
+ws8 = wb.create_sheet("Charts — KPI Overview")
+ws8.sheet_view.showGridLines = False
+title_row(ws8, "Banking Portfolio — KPI Visual Overview  |  4 Key Dimensions", 14)
+
+# Helper: write a small label above a chart section
+def chart_label(ws, r, c, text):
+    cell = ws.cell(r, c, text)
+    cell.font = Font(bold=True, size=11, color=NAVY)
+    cell.alignment = Alignment(horizontal="left", vertical="center")
+
+# ── DATA TABLE A: Branch Net Flow ──────────────────────────────────────────
+# Written in cols A-B starting row 3 (hidden data area)
+branches_sorted_net = sorted(branches, key=lambda x: branch_agg[x]["cr_v"]-branch_agg[x]["dr_v"], reverse=True)
+ws8.cell(3, 1, "Branch"); ws8.cell(3, 2, "Net Flow")
+for i, b in enumerate(branches_sorted_net, 1):
+    d = branch_agg[b]
+    net = d["cr_v"] - d["dr_v"]
+    ws8.cell(3+i, 1, b)
+    ws8.cell(3+i, 2, net)
+
+# ── DATA TABLE B: Account Type Count ──────────────────────────────────────
+ws8.cell(3, 4, "Account Type"); ws8.cell(3, 5, "Count")
+for i, at in enumerate(account_types, 1):
+    ws8.cell(3+i, 4, at)
+    ws8.cell(3+i, 5, at_agg[at]["n"])
+
+# ── DATA TABLE C: Currency Share ──────────────────────────────────────────
+ws8.cell(3, 7, "Currency"); ws8.cell(3, 8, "Accounts")
+for i, cur in enumerate(currencies, 1):
+    ws8.cell(3+i, 7, cur)
+    ws8.cell(3+i, 8, cur_agg[cur]["n"])
+
+# ── DATA TABLE D: Volume Buckets ──────────────────────────────────────────
+bucket_data = []
+for lo, hi, label in buckets:
+    subset = [r["amount"] for r in rows if lo < r["amount"] <= hi]
+    bucket_data.append((label, len(subset)))
+ws8.cell(3, 10, "Bucket"); ws8.cell(3, 11, "Count")
+for i, (label, cnt) in enumerate(bucket_data, 1):
+    ws8.cell(3+i, 10, label)
+    ws8.cell(3+i, 11, cnt)
+
+# ── DATA TABLE E: Credit vs Debit by Branch ───────────────────────────────
+ws8.cell(3, 13, "Branch"); ws8.cell(3, 14, "Credits"); ws8.cell(3, 15, "Debits")
+for i, b in enumerate(branches_sorted_net, 1):
+    d = branch_agg[b]
+    ws8.cell(3+i, 13, b)
+    ws8.cell(3+i, 14, d["cr"])
+    ws8.cell(3+i, 15, d["dr"])
+
+nB = len(branches_sorted_net)
+nAT = len(account_types)
+nCUR = len(currencies)
+nBK = len(bucket_data)
+
+# ── CHART 1: Branch Net Flow (Bar, clustered) ──────────────────────────────
+c1 = BarChart()
+c1.type = "bar"
+c1.grouping = "clustered"
+c1.title = "Branch Net Cash Flow"
+c1.y_axis.title = "Net Flow ($)"
+c1.x_axis.title = "Branch"
+c1.style = 10
+c1.width = 18; c1.height = 12
+
+cats1 = Reference(ws8, min_col=1, min_row=4, max_row=3+nB)
+data1 = Reference(ws8, min_col=2, min_row=3, max_row=3+nB)
+c1.add_data(data1, titles_from_data=True)
+c1.set_categories(cats1)
+c1.series[0].graphicalProperties.solidFill = "1E3A8A"
+c1.series[0].graphicalProperties.line.solidFill = "0F2D5E"
+ws8.add_chart(c1, "A20")
+
+# ── CHART 2: Account Type Distribution (Bar) ──────────────────────────────
+c2 = BarChart()
+c2.type = "col"
+c2.grouping = "clustered"
+c2.title = "Account Type Distribution"
+c2.y_axis.title = "Account Count"
+c2.x_axis.title = "Type"
+c2.style = 10
+c2.width = 16; c2.height = 12
+
+cats2 = Reference(ws8, min_col=4, min_row=4, max_row=3+nAT)
+data2 = Reference(ws8, min_col=5, min_row=3, max_row=3+nAT)
+c2.add_data(data2, titles_from_data=True)
+c2.set_categories(cats2)
+c2.series[0].graphicalProperties.solidFill = "0D9488"
+c2.series[0].graphicalProperties.line.solidFill = "0F766E"
+ws8.add_chart(c2, "J20")
+
+# ── CHART 3: Currency Exposure (Pie) ──────────────────────────────────────
+c3 = PieChart()
+c3.title = "Currency Exposure (by Account Count)"
+c3.style = 10
+c3.width = 16; c3.height = 12
+
+pie_colors = ["1E3A8A","0D9488","D97706","DC2626","16A34A"]
+cats3 = Reference(ws8, min_col=7, min_row=4, max_row=3+nCUR)
+data3 = Reference(ws8, min_col=8, min_row=3, max_row=3+nCUR)
+c3.add_data(data3, titles_from_data=True)
+c3.set_categories(cats3)
+for idx, color in enumerate(pie_colors[:nCUR]):
+    pt = DataPoint(idx=idx)
+    pt.graphicalProperties.solidFill = color
+    c3.series[0].dPt.append(pt)
+ws8.add_chart(c3, "A40")
+
+# ── CHART 4: Transaction Volume Buckets (Col) ─────────────────────────────
+c4 = BarChart()
+c4.type = "col"
+c4.grouping = "clustered"
+c4.title = "Transaction Amount — Volume Buckets"
+c4.y_axis.title = "Number of Transactions"
+c4.x_axis.title = "Amount Range"
+c4.style = 10
+c4.width = 16; c4.height = 12
+
+cats4 = Reference(ws8, min_col=10, min_row=4, max_row=3+nBK)
+data4 = Reference(ws8, min_col=11, min_row=3, max_row=3+nBK)
+c4.add_data(data4, titles_from_data=True)
+c4.set_categories(cats4)
+c4.series[0].graphicalProperties.solidFill = "D97706"
+c4.series[0].graphicalProperties.line.solidFill = "B45309"
+ws8.add_chart(c4, "J40")
+
+# ── CHART 5: Credit vs Debit by Branch (Stacked Col) ─────────────────────
+c5 = BarChart()
+c5.type = "col"
+c5.grouping = "stacked"
+c5.title = "Credits vs Debits by Branch"
+c5.y_axis.title = "Transaction Count"
+c5.x_axis.title = "Branch"
+c5.style = 10
+c5.width = 34; c5.height = 12
+
+cats5 = Reference(ws8, min_col=13, min_row=4, max_row=3+nB)
+data5 = Reference(ws8, min_col=14, min_row=3, max_row=3+nB, max_col=15)
+c5.add_data(data5, titles_from_data=True)
+c5.set_categories(cats5)
+c5.series[0].graphicalProperties.solidFill = "16A34A"
+c5.series[0].graphicalProperties.line.solidFill = "14532D"
+c5.series[1].graphicalProperties.solidFill = "DC2626"
+c5.series[1].graphicalProperties.line.solidFill = "7F1D1D"
+ws8.add_chart(c5, "A60")
+
+col_w(ws8, [18,14,2,18,12,2,12,10,2,16,10,2,18,10,10])
 
 # SAVE
 out_path = os.path.join(OUT, "banking_analysis_report.xlsx")
